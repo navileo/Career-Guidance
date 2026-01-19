@@ -1,6 +1,8 @@
 # CareerGuide - End-to-End Career Guidance Web App
 
 CareerGuide is a comprehensive web application designed to help students discover their career paths and manage college applications. It features a student portal with gamified aptitude tests and an admin portal for institutional management.
+## Live Demo
+https://navileo.github.io/Career-Guidance/
 
 ## 🚀 Features
 
