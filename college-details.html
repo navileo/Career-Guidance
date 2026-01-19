@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>College Details | CareerGuide</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <nav class="bg-white border-b border-gray-100 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center">
+                    <a href="student-dashboard.html" class="flex items-center">
+                        <i data-lucide="graduation-cap" class="text-blue-600 w-8 h-8 mr-2"></i>
+                        <span class="text-xl font-bold text-blue-900">CareerGuide</span>
+                    </a>
+                </div>
+                <div class="hidden md:flex items-center space-x-6">
+                    <a href="student-dashboard.html" class="text-gray-600 hover:text-blue-600 transition">Dashboard</a>
+                    <a href="colleges.html" class="text-gray-600 hover:text-blue-600 transition">Explore Colleges</a>
+                    <a href="profile.html" class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center border-2 border-blue-500 overflow-hidden">
+                        <i data-lucide="user" class="text-blue-600"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main id="college-content" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <!-- Content will be injected here -->
+        <div class="animate-pulse space-y-8">
+            <div class="h-96 bg-gray-200 rounded-3xl"></div>
+            <div class="h-8 bg-gray-200 w-1/3 rounded"></div>
+            <div class="h-4 bg-gray-200 w-1/2 rounded"></div>
+        </div>
+    </main>
+
+    <script src="js/config.js"></script>
+    <script src="js/auth.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const collegeId = urlParams.get('id');
+            if (!collegeId) {
+                window.location.href = 'colleges.html';
+                return;
+            }
+
+            const { data: college, error } = await supabaseClient
+                .from('colleges')
+                .select('*')
+                .eq('id', collegeId)
+                .single();
+
+            if (error || !college) {
+                document.getElementById('college-content').innerHTML = '<p class="text-center text-gray-500">College not found.</p>';
+                return;
+            }
+
+            renderCollege(college);
+        });
+
+        function renderCollege(college) {
+            const container = document.getElementById('college-content');
+            container.innerHTML = `
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-12">
+                    <div class="lg:col-span-2 space-y-8">
+                        <div class="relative h-96 rounded-3xl overflow-hidden shadow-2xl">
+                            <img src="${college.image_url || 'https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-1.2.1&auto=format&fit=crop&w=1200&q=80'}" class="w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+                            <div class="absolute bottom-8 left-8 text-white">
+                                <span class="px-3 py-1 bg-blue-600 rounded-full text-xs font-bold uppercase tracking-widest mb-4 inline-block">Top Tier Institution</span>
+                                <h1 class="text-4xl md:text-5xl font-bold">${college.name}</h1>
+                                <p class="flex items-center mt-2 text-gray-200 text-lg">
+                                    <i data-lucide="map-pin" class="w-5 h-5 mr-2"></i> ${college.location}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-3xl p-8 shadow-sm border border-gray-100">
+                            <h2 class="text-2xl font-bold text-gray-900 mb-6">About Institution</h2>
+                            <p class="text-gray-600 leading-relaxed mb-8">
+                                ${college.name} is a world-renowned institution dedicated to academic excellence and innovation. With state-of-the-art facilities and a diverse student body, we provide an environment where students can thrive and achieve their full potential.
+                            </p>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                <div class="space-y-4">
+                                    <h3 class="font-bold text-gray-900 flex items-center">
+                                        <i data-lucide="book-open" class="w-5 h-5 mr-2 text-blue-600"></i> Popular Courses
+                                    </h3>
+                                    <ul class="space-y-2 text-gray-600">
+                                        <li class="flex items-center"><i data-lucide="check" class="w-4 h-4 mr-2 text-green-500"></i> Computer Science & Engineering</li>
+                                        <li class="flex items-center"><i data-lucide="check" class="w-4 h-4 mr-2 text-green-500"></i> Data Science & AI</li>
+                                        <li class="flex items-center"><i data-lucide="check" class="w-4 h-4 mr-2 text-green-500"></i> Business Administration</li>
+                                        <li class="flex items-center"><i data-lucide="check" class="w-4 h-4 mr-2 text-green-500"></i> Electronics & Communication</li>
+                                    </ul>
+                                </div>
+                                <div class="space-y-4">
+                                    <h3 class="font-bold text-gray-900 flex items-center">
+                                        <i data-lucide="sparkles" class="w-5 h-5 mr-2 text-blue-600"></i> Facilities
+                                    </h3>
+                                    <ul class="space-y-2 text-gray-600">
+                                        <li class="flex items-center"><i data-lucide="check" class="w-4 h-4 mr-2 text-green-500"></i> Modern Research Labs</li>
+                                        <li class="flex items-center"><i data-lucide="check" class="w-4 h-4 mr-2 text-green-500"></i> High-tech Library</li>
+                                        <li class="flex items-center"><i data-lucide="check" class="w-4 h-4 mr-2 text-green-500"></i> Sports Complex</li>
+                                        <li class="flex items-center"><i data-lucide="check" class="w-4 h-4 mr-2 text-green-500"></i> On-campus Housing</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-8">
+                        <div class="bg-white rounded-3xl p-8 shadow-sm border border-gray-100 sticky top-28">
+                            <div class="text-center mb-8">
+                                <p class="text-gray-500 text-sm uppercase font-bold tracking-widest mb-1">Annual Tuition</p>
+                                <p class="text-4xl font-bold text-blue-600">₹${college.fees.toLocaleString()}</p>
+                            </div>
+
+                            <div class="space-y-4 mb-8">
+                                <div class="flex justify-between items-center py-3 border-b border-gray-50">
+                                    <span class="text-gray-500">Global Ranking</span>
+                                    <span class="font-bold text-gray-900">#${college.ranking}</span>
+                                </div>
+                                <div class="flex justify-between items-center py-3 border-b border-gray-50">
+                                    <span class="text-gray-500">Min Eligibility</span>
+                                    <span class="font-bold text-gray-900">${college.eligibility} CGPA</span>
+                                </div>
+                                <div class="flex justify-between items-center py-3">
+                                    <span class="text-gray-500">Placement Rate</span>
+                                    <span class="font-bold text-green-600">92%</span>
+                                </div>
+                            </div>
+
+                            <button onclick="applyNow('${college.id}')" class="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold text-lg hover:bg-blue-700 transition shadow-lg shadow-blue-200">
+                                Apply to this College
+                            </button>
+                            <p class="text-center text-xs text-gray-400 mt-4 italic">By clicking apply, your academic profile will be shared with the institution.</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        async function applyNow(id) {
+            console.log('Applying for college:', id);
+            try {
+                const session = await checkAuth();
+                if (!session) {
+                    console.log('No session found, redirecting to login');
+                    return;
+                }
+
+                const { data: profile } = await supabaseClient
+                    .from('profiles')
+                    .select('role')
+                    .eq('id', session.user.id)
+                    .maybeSingle();
+
+                if (profile && profile.role === 'admin') {
+                    alert('Admins cannot apply for colleges. Please use a student account.');
+                    return;
+                }
+
+                const { error } = await supabaseClient.from('registrations').insert([
+                    { user_id: session.user.id, college_id: id, status: 'Pending' }
+                ]);
+
+                if (error) {
+                    if (error.code === '23505') {
+                        alert('You have already applied to this college!');
+                    } else {
+                        throw error;
+                    }
+                } else {
+                    alert('Application submitted successfully!');
+                    window.location.href = 'student-dashboard.html';
+                }
+            } catch (error) {
+                console.error('Application error:', error);
+                alert('Failed to submit application: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>

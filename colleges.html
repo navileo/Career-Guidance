@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Explore Colleges | CareerGuide</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <nav class="bg-white border-b border-gray-100 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center">
+                    <a href="student-dashboard.html" class="flex items-center">
+                        <i data-lucide="graduation-cap" class="text-blue-600 w-8 h-8 mr-2"></i>
+                        <span class="text-xl font-bold text-blue-900">CareerGuide</span>
+                    </a>
+                </div>
+                <div class="hidden md:flex items-center space-x-6">
+                    <a href="student-dashboard.html" class="text-gray-600 hover:text-blue-600 transition">Dashboard</a>
+                    <a href="colleges.html" class="text-blue-600 font-semibold border-b-2 border-blue-600 py-5">Explore Colleges</a>
+                    <a href="aptitude-test.html" class="text-gray-600 hover:text-blue-600 transition">Aptitude Test</a>
+                    <a href="profile.html" class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center border-2 border-blue-500 overflow-hidden">
+                        <i data-lucide="user" class="text-blue-600"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="flex flex-col md:flex-row gap-8">
+            <!-- Filters Sidebar -->
+            <aside class="w-full md:w-64 space-y-6 flex-shrink-0">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                    <h3 class="font-bold text-gray-900 mb-6 flex items-center">
+                        <i data-lucide="filter" class="w-4 h-4 mr-2"></i> Filters
+                    </h3>
+                    
+                    <div class="space-y-6">
+                        <!-- Search -->
+                        <div>
+                            <label class="text-xs font-bold text-gray-500 uppercase block mb-2">Search</label>
+                            <input type="text" id="search-college" placeholder="College name..." class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+
+                        <!-- Location Toggle -->
+                        <div>
+                            <label class="text-xs font-bold text-gray-500 uppercase block mb-2">Location</label>
+                            <div class="flex bg-gray-100 p-1 rounded-lg">
+                                <button onclick="setFilter('location', 'India')" class="flex-1 py-1.5 text-sm font-semibold rounded-md bg-white shadow-sm" id="btn-india">India</button>
+                                <button onclick="setFilter('location', 'Abroad')" class="flex-1 py-1.5 text-sm font-semibold rounded-md text-gray-600" id="btn-abroad">Abroad</button>
+                            </div>
+                        </div>
+
+                        <!-- Fees Range -->
+                        <div>
+                            <label class="text-xs font-bold text-gray-500 uppercase block mb-2">Max Annual Fees</label>
+                            <input type="range" id="fees-range" min="0" max="2000000" step="50000" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                            <div class="flex justify-between mt-2 text-xs font-medium text-gray-500">
+                                <span>₹0</span>
+                                <span id="fees-value">₹20L</span>
+                            </div>
+                        </div>
+
+                        <!-- Ranking -->
+                        <div>
+                            <label class="text-xs font-bold text-gray-500 uppercase block mb-2">Min Ranking</label>
+                            <select id="ranking-filter" class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                <option value="all">All Rankings</option>
+                                <option value="10">Top 10</option>
+                                <option value="50">Top 50</option>
+                                <option value="100">Top 100</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button onclick="applyFilters()" class="w-full mt-8 bg-blue-600 text-white py-2.5 rounded-lg font-bold hover:bg-blue-700 transition">Apply Filters</button>
+                </div>
+            </aside>
+
+            <!-- College List -->
+            <div class="flex-1">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900">Discover Institutions</h2>
+                    <p class="text-gray-500 text-sm"><span id="results-count">0</span> colleges found</p>
+                </div>
+
+                <div id="colleges-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Cards will be injected here -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="js/config.js"></script>
+    <script src="js/auth.js"></script>
+    <script>
+        let currentFilters = {
+            location: 'India',
+            fees: 2000000,
+            ranking: 'all',
+            search: ''
+        };
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await checkAuth();
+            loadColleges();
+
+            // Real-time listener for college updates
+            supabaseClient
+                .channel('colleges-realtime')
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'colleges' }, () => {
+                    loadColleges();
+                })
+                .subscribe();
+
+            // Sync range slider value
+            const range = document.getElementById('fees-range');
+            const value = document.getElementById('fees-value');
+            range.addEventListener('input', (e) => {
+                const val = parseInt(e.target.value);
+                value.textContent = val >= 100000 ? `₹${(val/100000).toFixed(1)}L` : `₹${val/1000}K`;
+                currentFilters.fees = val;
+            });
+        });
+
+        async function loadColleges() {
+            let query = supabaseClient.from('colleges').select('*');
+
+            if (currentFilters.search) {
+                query = query.ilike('name', `%${currentFilters.search}%`);
+            }
+            if (currentFilters.location) {
+                // Simplified location check for demo
+                if (currentFilters.location === 'India') {
+                    query = query.ilike('location', '%India%');
+                } else {
+                    query = query.not('location', 'ilike', '%India%');
+                }
+            }
+            if (currentFilters.fees) {
+                query = query.lte('fees', currentFilters.fees);
+            }
+            if (currentFilters.ranking !== 'all') {
+                query = query.lte('ranking', parseInt(currentFilters.ranking));
+            }
+
+            const { data: colleges, error } = await query.order('ranking', { ascending: true });
+
+            if (error) return;
+
+            const grid = document.getElementById('colleges-grid');
+            document.getElementById('results-count').textContent = colleges.length;
+            grid.innerHTML = '';
+
+            colleges.forEach(college => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-lg transition-shadow group';
+                card.innerHTML = `
+                    <div class="relative h-48 overflow-hidden">
+                        <img src="${college.image_url || 'https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80'}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                        <div class="absolute top-4 left-4 bg-white/90 backdrop-blur px-3 py-1 rounded-full text-xs font-bold text-blue-700 shadow-sm">
+                            #${college.ranking} World Rank
+                        </div>
+                    </div>
+                    <div class="p-6">
+                        <div class="flex justify-between items-start mb-4">
+                            <div>
+                                <h3 class="font-bold text-xl text-gray-900 group-hover:text-blue-600 transition-colors">${college.name}</h3>
+                                <p class="text-sm text-gray-500 flex items-center mt-1">
+                                    <i data-lucide="map-pin" class="w-3 h-3 mr-1"></i> ${college.location}
+                                </p>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-4 mb-6">
+                            <div class="bg-gray-50 p-3 rounded-xl">
+                                <span class="text-[10px] font-bold text-gray-400 uppercase">Annual Fees</span>
+                                <p class="font-bold text-gray-900">₹${college.fees.toLocaleString()}</p>
+                            </div>
+                            <div class="bg-gray-50 p-3 rounded-xl">
+                                <span class="text-[10px] font-bold text-gray-400 uppercase">Min CGPA</span>
+                                <p class="font-bold text-gray-900">${college.eligibility}</p>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-3">
+                            <button onclick="registerForCollege('${college.id}')" class="flex-1 bg-blue-600 text-white py-2.5 rounded-xl font-bold hover:bg-blue-700 transition">Apply Now</button>
+                            <a href="college-details.html?id=${college.id}" class="px-4 py-2.5 border-2 border-gray-100 rounded-xl hover:bg-gray-50 transition">
+                                <i data-lucide="info" class="w-5 h-5 text-gray-400"></i>
+                            </a>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        function setFilter(type, value) {
+            currentFilters[type] = value;
+            const btnIndia = document.getElementById('btn-india');
+            const btnAbroad = document.getElementById('btn-abroad');
+
+            if (value === 'India') {
+                btnIndia.className = 'flex-1 py-1.5 text-sm font-semibold rounded-md bg-white shadow-sm';
+                btnAbroad.className = 'flex-1 py-1.5 text-sm font-semibold rounded-md text-gray-600';
+            } else {
+                btnAbroad.className = 'flex-1 py-1.5 text-sm font-semibold rounded-md bg-white shadow-sm';
+                btnIndia.className = 'flex-1 py-1.5 text-sm font-semibold rounded-md text-gray-600';
+            }
+        }
+
+        function applyFilters() {
+            currentFilters.search = document.getElementById('search-college').value;
+            currentFilters.ranking = document.getElementById('ranking-filter').value;
+            loadColleges();
+        }
+
+        async function registerForCollege(collegeId) {
+            console.log('Registering for college:', collegeId);
+            try {
+                const session = await checkAuth();
+                if (!session) return;
+
+                const { data: profile } = await supabaseClient
+                    .from('profiles')
+                    .select('role')
+                    .eq('id', session.user.id)
+                    .maybeSingle();
+
+                if (profile && profile.role === 'admin') {
+                    alert('Admins cannot apply for colleges. Please use a student account.');
+                    return;
+                }
+
+                const { error } = await supabaseClient.from('registrations').insert([
+                    { user_id: session.user.id, college_id: collegeId, status: 'Pending' }
+                ]);
+
+                if (error) {
+                    if (error.code === '23505') {
+                        alert('You have already applied to this college!');
+                    } else {
+                        throw error;
+                    }
+                } else {
+                    alert('Application submitted successfully!');
+                    window.location.href = 'student-dashboard.html';
+                }
+            } catch (error) {
+                console.error('Registration error:', error);
+                alert('Failed to submit application: ' + error.message);
+            }
+        }
+
+        lucide.createIcons();
+    </script>
+</body>
+</html>

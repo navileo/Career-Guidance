@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | CareerGuide</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex">
+    <!-- Sidebar -->
+    <aside class="w-64 bg-blue-900 text-white flex-shrink-0 hidden md:flex flex-col">
+        <div class="p-6 flex items-center">
+            <i data-lucide="graduation-cap" class="w-8 h-8 mr-2 text-blue-400"></i>
+            <span class="text-xl font-bold">AdminPanel</span>
+        </div>
+        <nav class="flex-1 px-4 space-y-2">
+            <a href="#" class="flex items-center p-3 rounded-lg bg-blue-800 text-white">
+                <i data-lucide="layout-dashboard" class="w-5 h-5 mr-3"></i> Dashboard
+            </a>
+            <a href="#" onclick="showSection('colleges')" class="flex items-center p-3 rounded-lg hover:bg-blue-800 transition" id="nav-colleges">
+                <i data-lucide="building-2" class="w-5 h-5 mr-3"></i> Manage Colleges
+            </a>
+            <a href="#" onclick="showSection('students')" class="flex items-center p-3 rounded-lg hover:bg-blue-800 transition" id="nav-students">
+                <i data-lucide="users" class="w-5 h-5 mr-3"></i> Students
+            </a>
+            <a href="#" onclick="showSection('applications')" class="flex items-center p-3 rounded-lg hover:bg-blue-800 transition" id="nav-applications">
+                <i data-lucide="clipboard-list" class="w-5 h-5 mr-3"></i> Applications
+            </a>
+        </nav>
+        <div class="p-4 border-t border-blue-800">
+            <button onclick="logout()" class="flex items-center w-full p-3 rounded-lg hover:bg-red-600 transition">
+                <i data-lucide="log-out" class="w-5 h-5 mr-3"></i> Logout
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col min-w-0">
+        <!-- Top Header -->
+        <header class="bg-white shadow-sm h-16 flex items-center justify-between px-8">
+            <h2 class="text-xl font-semibold text-gray-800" id="section-title">Dashboard</h2>
+            <div class="flex items-center space-x-4">
+                <span id="admin-name" class="text-gray-600 font-medium">Admin</span>
+                <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                    <i data-lucide="user" class="text-blue-600"></i>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dashboard Content -->
+        <div class="p-8 overflow-y-auto">
+            <!-- Stats Grid -->
+            <div id="stats-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                            <i data-lucide="building" class="text-blue-600"></i>
+                        </div>
+                        <span class="text-green-500 text-sm font-semibold">+12%</span>
+                    </div>
+                    <h3 class="text-gray-500 text-sm font-medium">Total Colleges</h3>
+                    <p class="text-2xl font-bold text-gray-900" id="total-colleges">0</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                            <i data-lucide="users" class="text-green-600"></i>
+                        </div>
+                        <span class="text-green-500 text-sm font-semibold">+5%</span>
+                    </div>
+                    <h3 class="text-gray-500 text-sm font-medium">Active Students</h3>
+                    <p class="text-2xl font-bold text-gray-900" id="total-students">0</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                            <i data-lucide="clipboard-list" class="text-purple-600"></i>
+                        </div>
+                        <span class="text-blue-500 text-sm font-semibold">Real-time</span>
+                    </div>
+                    <h3 class="text-gray-500 text-sm font-medium">Applications</h3>
+                    <p class="text-2xl font-bold text-gray-900" id="total-applications">0</p>
+                </div>
+            </div>
+
+            <!-- College Management Section -->
+            <div id="colleges-section" class="hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-lg font-bold text-gray-900">College List</h3>
+                    <button onclick="openModal('college-modal')" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition flex items-center">
+                        <i data-lucide="plus" class="w-4 h-4 mr-2"></i> Add College
+                    </button>
+                </div>
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-gray-50 border-b border-gray-100">
+                            <tr>
+                                <th class="px-6 py-4 text-xs font-semibold text-gray-500 uppercase">College Name</th>
+                                <th class="px-6 py-4 text-xs font-semibold text-gray-500 uppercase">Location</th>
+                                <th class="px-6 py-4 text-xs font-semibold text-gray-500 uppercase">Fees</th>
+                                <th class="px-6 py-4 text-xs font-semibold text-gray-500 uppercase">Ranking</th>
+                                <th class="px-6 py-4 text-xs font-semibold text-gray-500 uppercase text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="college-table-body" class="divide-y divide-gray-100">
+                            <!-- Data will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Add/Edit College Modal -->
+    <div id="college-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-[60] p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-8 shadow-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-gray-900" id="modal-title">Add New College</h3>
+                <button onclick="closeModal('college-modal')" class="text-gray-400 hover:text-gray-600">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <form id="college-form" class="grid grid-cols-2 gap-4">
+                <input type="hidden" id="college-id">
+                <div class="col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">College Name</label>
+                    <input type="text" id="college-name" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Location</label>
+                    <input type="text" id="college-location" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="e.g. Mumbai, India">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Fees (Annual)</label>
+                    <input type="number" id="college-fees" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="e.g. 500000">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Ranking</label>
+                    <input type="number" id="college-ranking" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="e.g. 15">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Eligibility (Min CGPA)</label>
+                    <input type="number" step="0.1" id="college-eligibility" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="e.g. 7.5">
+                </div>
+                <div class="col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Image URL</label>
+                    <input type="url" id="college-image" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="https://images.unsplash.com/...">
+                </div>
+                <div class="col-span-2 mt-4 flex justify-end space-x-3">
+                    <button type="button" onclick="closeModal('college-modal')" class="px-6 py-2 border rounded-lg hover:bg-gray-50">Cancel</button>
+                    <button type="submit" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">Save College</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- View College Modal -->
+    <div id="view-college-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-[60] p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-8 shadow-2xl overflow-y-auto max-h-[90vh]">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-gray-900">College Details</h3>
+                <button onclick="closeModal('view-college-modal')" class="text-gray-400 hover:text-gray-600">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div id="view-college-content">
+                <!-- Content will be injected here -->
+            </div>
+        </div>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/admin.js"></script>
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+</html>

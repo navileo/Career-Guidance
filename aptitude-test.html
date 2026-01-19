@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aptitude Test | CareerGuide</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-blue-600 min-h-screen flex items-center justify-center p-4">
+    <div class="max-w-3xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden relative">
+        <!-- Progress Bar -->
+        <div class="absolute top-0 left-0 w-full h-2 bg-blue-100">
+            <div id="progress-bar" class="h-full bg-blue-500 transition-all duration-500" style="width: 0%"></div>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="start-screen" class="p-12 text-center">
+            <div class="w-20 h-20 bg-blue-100 rounded-2xl flex items-center justify-center mx-auto mb-8">
+                <i data-lucide="brain-circuit" class="text-blue-600 w-10 h-10"></i>
+            </div>
+            <h1 class="text-3xl font-bold text-gray-900 mb-4">Career Aptitude Test</h1>
+            <p class="text-gray-600 mb-8 max-w-md mx-auto">This test consists of 15 questions across Verbal, Quantitative, and General Knowledge sections. It will take approximately 10 minutes.</p>
+            <div class="grid grid-cols-3 gap-4 mb-8">
+                <div class="p-4 bg-gray-50 rounded-xl">
+                    <i data-lucide="clock" class="w-5 h-5 text-blue-500 mx-auto mb-2"></i>
+                    <span class="text-xs font-bold text-gray-500 uppercase">Timer</span>
+                    <p class="font-bold">10:00</p>
+                </div>
+                <div class="p-4 bg-gray-50 rounded-xl">
+                    <i data-lucide="list-checks" class="w-5 h-5 text-green-500 mx-auto mb-2"></i>
+                    <span class="text-xs font-bold text-gray-500 uppercase">Items</span>
+                    <p class="font-bold">15 MCQs</p>
+                </div>
+                <div class="p-4 bg-gray-50 rounded-xl">
+                    <i data-lucide="award" class="w-5 h-5 text-purple-500 mx-auto mb-2"></i>
+                    <span class="text-xs font-bold text-gray-500 uppercase">Goal</span>
+                    <p class="font-bold">Recommendations</p>
+                </div>
+            </div>
+            <button onclick="startTest()" class="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold text-lg hover:bg-blue-700 transition shadow-lg shadow-blue-200">
+                Begin Assessment
+            </button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="hidden p-8 md:p-12">
+            <div class="flex justify-between items-center mb-8">
+                <div>
+                    <span id="question-category" class="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-bold uppercase tracking-wider">Verbal Ability</span>
+                    <h2 class="text-gray-400 font-medium mt-2">Question <span id="current-q-num">1</span> of 15</h2>
+                </div>
+                <div class="flex items-center text-blue-600 font-bold bg-blue-50 px-4 py-2 rounded-xl">
+                    <i data-lucide="timer" class="w-5 h-5 mr-2"></i>
+                    <span id="timer">10:00</span>
+                </div>
+            </div>
+
+            <div class="mb-10">
+                <h3 id="question-text" class="text-xl md:text-2xl font-bold text-gray-900 leading-tight">Loading question...</h3>
+            </div>
+
+            <div id="options-container" class="space-y-4">
+                <!-- Options will be injected here -->
+            </div>
+
+            <div class="mt-12 flex justify-between items-center">
+                <button id="prev-btn" onclick="prevQuestion()" class="text-gray-400 font-semibold hover:text-gray-600 disabled:opacity-0">
+                    Previous
+                </button>
+                <button id="next-btn" onclick="nextQuestion()" class="bg-blue-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-blue-700 transition shadow-lg shadow-blue-200">
+                    Next Question
+                </button>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="hidden p-12 text-center">
+            <div class="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-8 animate-bounce">
+                <i data-lucide="check-circle-2" class="text-green-600 w-12 h-12"></i>
+            </div>
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">Test Completed!</h1>
+            <p class="text-gray-600 mb-8">We've analyzed your responses and generated your career profile.</p>
+            
+            <div class="bg-gray-50 rounded-2xl p-6 mb-8 grid grid-cols-3 gap-4">
+                <div>
+                    <p class="text-2xl font-bold text-blue-600" id="score-verbal">0%</p>
+                    <p class="text-xs font-bold text-gray-400 uppercase">Verbal</p>
+                </div>
+                <div>
+                    <p class="text-2xl font-bold text-green-600" id="score-quant">0%</p>
+                    <p class="text-xs font-bold text-gray-400 uppercase">Quantitative</p>
+                </div>
+                <div>
+                    <p class="text-2xl font-bold text-purple-600" id="score-gk">0%</p>
+                    <p class="text-xs font-bold text-gray-400 uppercase">GK</p>
+                </div>
+            </div>
+
+            <a href="student-dashboard.html" class="inline-block bg-blue-600 text-white px-10 py-4 rounded-2xl font-bold hover:bg-blue-700 transition shadow-lg">
+                View Recommendations
+            </a>
+        </div>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script src="js/auth.js"></script>
+    <script>
+        const questions = [
+            { category: 'Verbal', text: 'Which word is a synonym of "Ephemeral"?', options: ['Eternal', 'Short-lived', 'Mysterious', 'Huge'], correct: 1 },
+            { category: 'Verbal', text: 'Choose the correctly spelled word:', options: ['Accomodate', 'Acommodate', 'Accommodate', 'Accomodait'], correct: 2 },
+            { category: 'Verbal', text: 'Complete the analogy: Book is to Author as Statue is to:', options: ['Painter', 'Sculptor', 'Architect', 'Mason'], correct: 1 },
+            { category: 'Quant', text: 'If a car travels 300km in 5 hours, what is its average speed?', options: ['50 km/h', '60 km/h', '70 km/h', '55 km/h'], correct: 1 },
+            { category: 'Quant', text: 'What is 15% of 200?', options: ['25', '30', '35', '40'], correct: 1 },
+            { category: 'Quant', text: 'Solve: 2 + 2 * 2', options: ['8', '4', '6', '10'], correct: 2 },
+            { category: 'GK', text: 'Who is known as the Father of the Indian Constitution?', options: ['Mahatma Gandhi', 'Jawaharlal Nehru', 'B.R. Ambedkar', 'Sardar Patel'], correct: 2 },
+            { category: 'GK', text: 'Which planet is known as the Red Planet?', options: ['Venus', 'Mars', 'Jupiter', 'Saturn'], correct: 1 },
+            { category: 'GK', text: 'What is the capital of France?', options: ['Berlin', 'Madrid', 'Paris', 'Rome'], correct: 2 },
+            // Adding more for demo
+            { category: 'Verbal', text: 'Identify the antonym of "Amicable":', options: ['Friendly', 'Hostile', 'Kind', 'Polite'], correct: 1 },
+            { category: 'Quant', text: 'The sum of angles in a triangle is:', options: ['90°', '180°', '270°', '360°'], correct: 1 },
+            { category: 'GK', text: 'Which is the largest ocean on Earth?', options: ['Atlantic', 'Indian', 'Arctic', 'Pacific'], correct: 3 },
+            { category: 'Verbal', text: 'Fill in the blank: She ____ to the store yesterday.', options: ['go', 'goes', 'went', 'gone'], correct: 2 },
+            { category: 'Quant', text: 'Square root of 144 is:', options: ['10', '12', '14', '16'], correct: 1 },
+            { category: 'GK', text: 'Currency of Japan is:', options: ['Yuan', 'Euro', 'Yen', 'Won'], correct: 2 }
+        ];
+
+        let currentQuestion = 0;
+        let answers = new Array(questions.length).fill(null);
+        let timerSeconds = 600;
+        let timerInterval;
+
+        function startTest() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            loadQuestion();
+            startTimer();
+        }
+
+        function loadQuestion() {
+            const q = questions[currentQuestion];
+            document.getElementById('question-category').textContent = q.category;
+            document.getElementById('current-q-num').textContent = currentQuestion + 1;
+            document.getElementById('question-text').textContent = q.text;
+            document.getElementById('progress-bar').style.width = `${((currentQuestion + 1) / questions.length) * 100}%`;
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = `w-full text-left p-4 rounded-xl border-2 transition-all flex items-center group ${answers[currentQuestion] === idx ? 'border-blue-500 bg-blue-50' : 'border-gray-100 hover:border-blue-200'}`;
+                btn.onclick = () => selectOption(idx);
+                btn.innerHTML = `
+                    <span class="w-8 h-8 rounded-lg bg-gray-100 text-gray-500 flex items-center justify-center font-bold mr-4 group-hover:bg-blue-100 group-hover:text-blue-600 transition-colors ${answers[currentQuestion] === idx ? 'bg-blue-600 text-white' : ''}">${String.fromCharCode(65 + idx)}</span>
+                    <span class="font-medium text-gray-700">${opt}</span>
+                `;
+                container.appendChild(btn);
+            });
+
+            document.getElementById('prev-btn').disabled = currentQuestion === 0;
+            document.getElementById('next-btn').textContent = currentQuestion === questions.length - 1 ? 'Finish Test' : 'Next Question';
+        }
+
+        function selectOption(idx) {
+            answers[currentQuestion] = idx;
+            loadQuestion();
+        }
+
+        function nextQuestion() {
+            if (currentQuestion < questions.length - 1) {
+                currentQuestion++;
+                loadQuestion();
+            } else {
+                finishTest();
+            }
+        }
+
+        function prevQuestion() {
+            if (currentQuestion > 0) {
+                currentQuestion--;
+                loadQuestion();
+            }
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timerSeconds--;
+                const mins = Math.floor(timerSeconds / 60);
+                const secs = timerSeconds % 60;
+                document.getElementById('timer').textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
+                if (timerSeconds <= 0) finishTest();
+            }, 1000);
+        }
+
+        async function finishTest() {
+            clearInterval(timerInterval);
+            
+            // Calculate scores
+            const results = { verbal: 0, quant: 0, gk: 0 };
+            const counts = { verbal: 0, quant: 0, gk: 0 };
+
+            questions.forEach((q, idx) => {
+                const cat = q.category.toLowerCase();
+                counts[cat]++;
+                if (answers[idx] === q.correct) {
+                    results[cat]++;
+                }
+            });
+
+            const finalScores = {
+                verbal: Math.round((results.verbal / counts.verbal) * 100),
+                quant: Math.round((results.quant / counts.quant) * 100),
+                gk: Math.round((results.gk / counts.gk) * 100)
+            };
+
+            // Save to Supabase
+            const session = await checkAuth();
+            if (session) {
+                const { error } = await supabaseClient.from('test_results').insert([
+                    { user_id: session.user.id, details: finalScores, score: Math.round((results.verbal + results.quant + results.gk) / questions.length * 100) }
+                ]);
+                if (error) console.error(error);
+            }
+
+            // Show results
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            document.getElementById('score-verbal').textContent = `${finalScores.verbal}%`;
+            document.getElementById('score-quant').textContent = `${finalScores.quant}%`;
+            document.getElementById('score-gk').textContent = `${finalScores.gk}%`;
+        }
+
+        lucide.createIcons();
+    </script>
+</body>
+</html>
